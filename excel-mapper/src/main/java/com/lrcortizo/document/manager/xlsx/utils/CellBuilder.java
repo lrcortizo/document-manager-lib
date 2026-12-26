@@ -2,7 +2,6 @@ package com.lrcortizo.document.manager.xlsx.utils;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import org.apache.logging.log4j.util.Strings;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.xssf.usermodel.XSSFCell;
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
@@ -55,9 +54,9 @@ public class CellBuilder {
             case final Boolean b -> this.cell.setCellValue(b);
             case final LocalDate ld -> this.cell.setCellValue(ld);
             case final LocalDateTime ldt -> this.cell.setCellValue(ldt);
-            case final Double d -> this.cell.setCellValue(d);
-            case final Integer i -> this.cell.setCellValue(i);
-            case null, default -> this.cell.setCellValue(Strings.EMPTY);
+            case final Number n -> this.cell.setCellValue(n.doubleValue());
+            case null -> this.cell.setCellValue("");
+            default -> this.cell.setCellValue(value.toString());
         }
     }
 

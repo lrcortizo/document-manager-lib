@@ -9,6 +9,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.stream.Stream;
@@ -74,6 +75,8 @@ class CellBuilderTest {
                 Arguments.of(LocalDate.of(2024, 11, 12), CellType.STRING),
                 Arguments.of(Boolean.TRUE, CellType.BOOLEAN),
                 Arguments.of(Integer.parseInt("1"), CellType.NUMERIC),
+                Arguments.of(3_000_000_000L, CellType.NUMERIC),
+                Arguments.of(new BigDecimal("20.50"), CellType.NUMERIC),
                 Arguments.of(Double.parseDouble("20.00"), CellType.NUMERIC),
                 Arguments.of("SUM(A1:B1)", CellType.FORMULA),
                 Arguments.of(null, CellType.BLANK)

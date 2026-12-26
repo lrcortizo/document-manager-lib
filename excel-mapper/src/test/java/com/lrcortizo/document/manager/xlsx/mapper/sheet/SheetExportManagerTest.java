@@ -24,7 +24,7 @@ import static org.mockito.Mockito.when;
 class SheetExportManagerTest {
 
     @Test
-    void _should_when() {
+    void should_create_header_row() {
         try (final XSSFWorkbook givenWorkbook = new XSSFWorkbook()) {
 
             // Given
@@ -40,6 +40,8 @@ class SheetExportManagerTest {
                     .thenReturn(rowMock);
             when(rowMock.createCell(0))
                     .thenReturn(xssfCellMock);
+            when(rowMock.createCell(1))
+                    .thenReturn(xssfCellMock);
 
             // Then
             assertDoesNotThrow(
@@ -51,7 +53,7 @@ class SheetExportManagerTest {
     }
 
     @Test
-    void _should_when_() {
+    void should_create_data_rows() {
         try (final XSSFWorkbook givenWorkbook = new XSSFWorkbook()) {
 
             // Given
@@ -83,7 +85,7 @@ class SheetExportManagerTest {
     }
 
     @Test
-    void _should_when__() {
+    void should_create_data_rows_with_selectable() {
         try (final XSSFWorkbook givenWorkbook = new XSSFWorkbook()) {
 
             // Given

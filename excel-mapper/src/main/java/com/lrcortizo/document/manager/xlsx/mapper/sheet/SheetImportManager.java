@@ -1,34 +1,35 @@
 package com.lrcortizo.document.manager.xlsx.mapper.sheet;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lrcortizo.document.manager.xlsx.annotation.CellData;
 import com.lrcortizo.document.manager.xlsx.exception.ExcelImportException;
 import com.lrcortizo.document.manager.xlsx.model.SheetDTO;
-import com.lrcortizo.document.manager.xlsx.model.catalog.SheetConstants;
+import com.lrcortizo.document.manager.xlsx.model.catalog.CellFormatCatalog;
 import com.lrcortizo.document.manager.xlsx.utils.CellDataManager;
 import com.lrcortizo.document.manager.xlsx.utils.StreamManager;
 import lombok.experimental.UtilityClass;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
+import tools.jackson.databind.ObjectMapper;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 
 @UtilityClass
-@Slf4j
 public class SheetImportManager {
 
     public List<SheetDTO> obtainSheets(final Sheet sheet, final ObjectMapper objectMapper,
                                        final Class<? extends SheetDTO> sheetModel) {
+        final int dataStartRow = CellDataManager.obtainDataStartRow(sheetModel);
         final List<Row> rows = StreamManager.obtainStreamFromIterator(sheet.spliterator())
-                .filter(row -> isStartRow(row.getRowNum()))
+                .filter(row -> row.getRowNum() >= dataStartRow)
                 .toList();
 
         final List<CellData> cellsData = CellDataManager.obtainCellData(sheetModel);
@@ -40,23 +41,33 @@ public class SheetImportManager {
     }
 
     private Map<String, Object> obtainRowsData(final Row row, final List<CellData> cellsData) {
-        final Map<Integer, String> cellLabelByColumn = obtainCellDataByColumn(cellsData);
+        final Map<Integer, CellData> cellDataByColumn = obtainCellDataByColumn(cellsData);
         final Map<Integer, Object> cellByColumn = StreamManager.obtainStreamFromIterator(row.spliterator())
                 .collect(Collectors.toUnmodifiableMap(Cell::getColumnIndex, SheetImportManager::convertCellValue));
 
         try {
             return cellByColumn.keySet().stream()
-                    .collect(Collectors.toUnmodifiableMap(cellLabelByColumn::get, cellByColumn::get));
-        } catch (final RuntimeException npe) {
-            log.debug(String.format("Excel file doesnt match with model type: %s", npe.getMessage()));
-            throw new ExcelImportException("Excel file doesnt match with model type");
+                    .collect(Collectors.toUnmodifiableMap(
+                            column -> cellDataByColumn.get(column).name(),
+                            column -> adaptDate(cellDataByColumn.get(column), cellByColumn.get(column))));
+        } catch (final RuntimeException exception) {
+            throw new ExcelImportException("Excel file doesnt match with model type", exception);
         }
 
     }
 
-    private Map<Integer, String> obtainCellDataByColumn(final List<CellData> cellsData) {
+    private Map<Integer, CellData> obtainCellDataByColumn(final List<CellData> cellsData) {
         return cellsData.stream()
-                .collect(Collectors.toUnmodifiableMap(CellData::column, CellData::name));
+                .collect(Collectors.toUnmodifiableMap(CellData::column, Function.identity()));
+    }
+
+    /**
+     * Midnight is read as a date without time, but the model still expects a date with time.
+     */
+    private Object adaptDate(final CellData cellData, final Object value) {
+        return cellData.type() == CellFormatCatalog.DATE_TIME && value instanceof final LocalDate date
+                ? date.atStartOfDay()
+                : value;
     }
 
     private Object convertCellValue(final Cell cell) {
@@ -85,9 +96,5 @@ public class SheetImportManager {
         return "TRUE()".equalsIgnoreCase(formula) || "FALSE()".equalsIgnoreCase(formula) ?
                 cell.getBooleanCellValue() :
                 formula;
-    }
-
-    private boolean isStartRow(final int rowNumber) {
-        return SheetConstants.DATA_START_ROW <= rowNumber;
     }
 }

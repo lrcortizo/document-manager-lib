@@ -1,10 +1,10 @@
 package com.lrcortizo.document.manager.xlsx.mapper.sheet;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lrcortizo.document.manager.xlsx.annotation.CellData;
 import com.lrcortizo.document.manager.xlsx.model.SheetDTO;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.ObjectMapper;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;

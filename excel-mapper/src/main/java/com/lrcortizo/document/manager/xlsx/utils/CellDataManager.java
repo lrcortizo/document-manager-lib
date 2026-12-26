@@ -4,6 +4,7 @@ import com.lrcortizo.document.manager.xlsx.annotation.CellData;
 import com.lrcortizo.document.manager.xlsx.annotation.CellHeader;
 import com.lrcortizo.document.manager.xlsx.model.SheetDTO;
 import com.lrcortizo.document.manager.xlsx.model.catalog.CellFormatCatalog;
+import com.lrcortizo.document.manager.xlsx.model.catalog.SheetConstants;
 import lombok.experimental.UtilityClass;
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
 import org.apache.poi.xssf.usermodel.XSSFRow;
@@ -21,6 +22,14 @@ public class CellDataManager {
 
     public CellHeader obtainCellHeader(final AnnotatedElement annotatedElement) {
         return annotatedElement.getAnnotation(CellHeader.class);
+    }
+
+    /**
+     * The data starts right below the header row.
+     */
+    public int obtainDataStartRow(final Class<? extends SheetDTO> sheetClass) {
+        final CellHeader cellHeader = obtainCellHeader(sheetClass);
+        return cellHeader != null ? cellHeader.headerRow() + 1 : SheetConstants.DATA_START_ROW;
     }
 
     public List<CellData> obtainCellData(final Class<? extends SheetDTO> sheetClass) {
