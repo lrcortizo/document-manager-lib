@@ -1,6 +1,5 @@
 package com.lrcortizo.document.manager.toolkit.exception;
 
-import com.lrcortizo.document.manager.toolkit.exception.DocumentManagerException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

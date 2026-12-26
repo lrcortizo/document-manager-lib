@@ -1,30 +1,26 @@
 package com.lrcortizo.document.manager.toolkit.service.processor;
 
 import com.lrcortizo.document.manager.toolkit.exception.DocumentManagerException;
-import org.springframework.stereotype.Component;
-import org.springframework.util.ClassUtils;
+import com.lrcortizo.document.manager.toolkit.model.catalog.DocumentType;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
-@Component
 public class DocumentProcessorResolver {
 
-    private final Map<String, DocumentProcessorService> documentProcessorServices;
+    private final Map<DocumentType, DocumentProcessorService> processorByType;
 
-    DocumentProcessorResolver(final List<DocumentProcessorService> documentProcessors) {
-        this.documentProcessorServices = documentProcessors.stream()
-                .collect(Collectors.toUnmodifiableMap(
-                        service -> ClassUtils.getUserClass(service.getClass()).getSimpleName(),
-                        service -> service));
+    public DocumentProcessorResolver(final List<DocumentProcessorService> processors) {
+        this.processorByType = processors.stream()
+                .collect(Collectors.toUnmodifiableMap(DocumentProcessorService::getDocumentType, Function.identity()));
     }
 
-    public DocumentProcessorService resolve(final String resolverKey) {
-        if (!this.documentProcessorServices.containsKey(resolverKey)) {
-            throw new DocumentManagerException(String.format("Document processor service with name %s not found",
-                    resolverKey));
-        }
-        return this.documentProcessorServices.get(resolverKey);
+    public DocumentProcessorService resolve(final DocumentType documentType) {
+        return Optional.ofNullable(this.processorByType.get(documentType))
+                .orElseThrow(() -> new DocumentManagerException(
+                        "Document processor for type %s not found".formatted(documentType)));
     }
 }
