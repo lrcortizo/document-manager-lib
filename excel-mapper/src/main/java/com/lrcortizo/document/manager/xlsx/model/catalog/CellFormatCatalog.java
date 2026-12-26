@@ -14,7 +14,7 @@ public enum CellFormatCatalog {
     DATE_SHORT(15, "d-mmm-yy", CellType.STRING),
     DATE_TIME(null, "dd/mm/yyyy hh:mm", CellType.STRING),
     FORMULA(0, "General", CellType.FORMULA),
-    CURRENCY_EUR(7, "\"$\"#,##0_);(\"$\"#,##0)", CellType.NUMERIC),
+    CURRENCY_EUR(null, "#,##0.00\\ \"€\"", CellType.NUMERIC),
     GENERAL(0, "General", CellType.STRING),
     H_MM_SS(21, "h:mm:ss", CellType.STRING),
     NUMBER(1, "0", CellType.NUMERIC),

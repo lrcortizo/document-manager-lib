@@ -6,5 +6,9 @@ public class ExcelExportException extends ExcelMapperException {
         super(message);
     }
 
+    public ExcelExportException(final String message, final Throwable cause) {
+        super(message, cause);
+    }
+
 }
 

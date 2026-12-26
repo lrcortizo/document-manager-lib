@@ -1,55 +1,60 @@
 package com.lrcortizo.document.manager.toolkit.service;
 
 import com.lrcortizo.document.manager.toolkit.model.catalog.DocumentType;
-import com.lrcortizo.document.manager.toolkit.service.DocumentManagerService;
 import com.lrcortizo.document.manager.toolkit.service.processor.DocumentProcessorResolver;
 import com.lrcortizo.document.manager.toolkit.service.processor.DocumentProcessorService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(SpringExtension.class)
-@SpringBootTest(classes = DocumentManagerService.class)
-@MockBean(DocumentProcessorResolver.class)
+@ExtendWith(MockitoExtension.class)
 class DocumentManagerServiceTest {
 
-    private static final String DOCUMENT = "Test document";
+    private static final int MB_SIZE = 1024 * 1024;
+    private static final byte[] DOCUMENT = {1, 2, 3};
+    private static final byte[] REDUCED_DOCUMENT = {1};
 
-    private final DocumentManagerService documentManagerService;
-    private final DocumentProcessorResolver documentProcessorResolver;
+    @Mock
+    private DocumentProcessorResolver documentProcessorResolver;
 
-    @Autowired
-    public DocumentManagerServiceTest(final DocumentManagerService documentManagerService,
-                                      final DocumentProcessorResolver documentProcessorResolver) {
-        this.documentManagerService = documentManagerService;
-        this.documentProcessorResolver = documentProcessorResolver;
+    @Mock
+    private DocumentProcessorService documentProcessorService;
+
+    @InjectMocks
+    private DocumentManagerService documentManagerService;
+
+    @BeforeEach
+    void setUp() {
+        when(this.documentProcessorResolver.resolve(DocumentType.PDF)).thenReturn(this.documentProcessorService);
     }
 
     @Test
-    void given_document_when_reduceDocumentSize_then_returnDocument() {
+    void given_document_when_reduceDocumentSize_then_use_default_limits() {
         // Given
-        final byte[] documentBytes = DOCUMENT.getBytes();
-        final DocumentProcessorService documentProcessorService = mock(DocumentProcessorService.class);
-        when(this.documentProcessorResolver.resolve(DocumentType.PDF.getProcessorServiceClass()))
-                .thenReturn(documentProcessorService);
-        when(documentProcessorService.reduceSize(eq(documentBytes), anyInt(), anyInt()))
-                .thenReturn(documentBytes);
+        when(this.documentProcessorService.reduceSize(DOCUMENT, MB_SIZE, 1200)).thenReturn(REDUCED_DOCUMENT);
 
         // When
-        final byte[] result = this.documentManagerService.reduceDocumentSize(documentBytes, DocumentType.PDF);
+        final byte[] result = this.documentManagerService.reduceDocumentSize(DOCUMENT, DocumentType.PDF);
 
         // Then
-        assertThat(result)
-                .isNotEmpty()
-                .isEqualTo(documentBytes);
+        assertThat(result).isEqualTo(REDUCED_DOCUMENT);
+    }
+
+    @Test
+    void given_custom_limits_when_reduceDocumentSize_then_use_them() {
+        // Given
+        when(this.documentProcessorService.reduceSize(DOCUMENT, 5 * MB_SIZE, 800)).thenReturn(REDUCED_DOCUMENT);
+
+        // When
+        final byte[] result = this.documentManagerService.reduceDocumentSize(DOCUMENT, DocumentType.PDF, 5, 800);
+
+        // Then
+        assertThat(result).isEqualTo(REDUCED_DOCUMENT);
     }
 }

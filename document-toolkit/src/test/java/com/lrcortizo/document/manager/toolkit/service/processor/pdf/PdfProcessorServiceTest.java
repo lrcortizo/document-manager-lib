@@ -1,65 +1,51 @@
 package com.lrcortizo.document.manager.toolkit.service.processor.pdf;
 
-import com.lrcortizo.document.manager.toolkit.service.processor.pdf.PdfProcessorService;
-import com.lrcortizo.document.manager.toolkit.service.processor.pdf.PdfReductionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(SpringExtension.class)
-@SpringBootTest(
-        webEnvironment = SpringBootTest.WebEnvironment.NONE,
-        classes = PdfProcessorService.class)
-@MockBean(PdfReductionService.class)
+@ExtendWith(MockitoExtension.class)
 class PdfProcessorServiceTest {
 
-    private static final int MAX_DOCUMENT_SIZE = 3500;
+    private static final int MAX_DOCUMENT_SIZE = 10;
     private static final int MAX_IMAGE_SIZE = 1000;
 
-    private final PdfProcessorService pdfProcessorService;
-    private final PdfReductionService pdfReductionService;
+    @Mock
+    private PdfReductionService pdfReductionService;
 
-    @Autowired
-    public PdfProcessorServiceTest(final PdfProcessorService pdfProcessorService,
-                                   final PdfReductionService pdfReductionService) {
-        this.pdfProcessorService = pdfProcessorService;
-        this.pdfReductionService = pdfReductionService;
+    @InjectMocks
+    private PdfProcessorService pdfProcessorService;
+
+    @Test
+    void given_smallPdf_when_reduceSize_then_return_same_pdf() {
+        // Given
+        final byte[] pdf = new byte[MAX_DOCUMENT_SIZE];
+
+        // When
+        final byte[] result = this.pdfProcessorService.reduceSize(pdf, MAX_DOCUMENT_SIZE, MAX_IMAGE_SIZE);
+
+        // Then
+        assertSame(pdf, result);
+        verifyNoInteractions(this.pdfReductionService);
     }
 
     @Test
-    void given_smallPdf_when_reducePdf_then_return_same_pdf() throws IOException {
-        // given
-        final byte[] originalPdf = Files.readAllBytes(Paths.get("src/test/resources/mocks/pdf/sample-small.pdf"));
+    void given_bigPdf_when_reduceSize_then_return_reduced_pdf() {
+        // Given
+        final byte[] pdf = new byte[MAX_DOCUMENT_SIZE + 1];
+        final byte[] reducedPdf = new byte[1];
+        when(this.pdfReductionService.reducePdf(pdf, MAX_IMAGE_SIZE)).thenReturn(reducedPdf);
 
         // When
-        final byte[] result = this.pdfProcessorService.reduceSize(originalPdf, MAX_DOCUMENT_SIZE, MAX_IMAGE_SIZE);
+        final byte[] result = this.pdfProcessorService.reduceSize(pdf, MAX_DOCUMENT_SIZE, MAX_IMAGE_SIZE);
 
-        // then
-        assertEquals(originalPdf, result);
-
-    }
-
-    @Test
-    void processPdf_should_return_smaller_byteArray_when_big_pdf() throws IOException {
-        // given
-        final byte[] originalPdf = Files.readAllBytes(Paths.get("src/test/resources/mocks/pdf/sample-big.pdf"));
-        when(this.pdfReductionService.reducePdf(originalPdf, MAX_IMAGE_SIZE)).thenReturn("".getBytes());
-
-        // When
-        final byte[] result = this.pdfProcessorService.reduceSize(originalPdf, MAX_DOCUMENT_SIZE, MAX_IMAGE_SIZE);
-
-        // then
-        assertTrue(result.length < originalPdf.length);
+        // Then
+        assertSame(reducedPdf, result);
     }
 }

@@ -1,10 +1,10 @@
 package com.lrcortizo.document.manager.xlsx.mapper.sheet;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lrcortizo.document.manager.xlsx.model.SheetDTO;
 import com.lrcortizo.document.manager.xlsx.test.model.ParentSheetTestDTO;
 import com.lrcortizo.document.manager.xlsx.test.model.SheetTestDTO;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
 
@@ -127,9 +127,9 @@ class SheetMapperTest {
         // Then
         assertThat(actualSheet)
                 .isNotNull();
-        assertThat(actualSheet.getTestColumnA())
+        assertThat(actualSheet.testColumnA())
                 .isEqualTo("ValueA");
-        assertThat(actualSheet.getTestColumnB())
+        assertThat(actualSheet.testColumnB())
                 .isEqualTo("ValueB");
     }
 
@@ -168,13 +168,13 @@ class SheetMapperTest {
         // Then
         assertThat(actualSheet)
                 .isNotNull();
-        assertThat(actualSheet.getParentField())
+        assertThat(actualSheet.parentField())
                 .isEqualTo("ParentValue");
-        assertThat(actualSheet.getNestedSheet())
+        assertThat(actualSheet.nestedSheet())
                 .isNotNull();
-        assertThat(actualSheet.getNestedSheet().getTestColumnA())
+        assertThat(actualSheet.nestedSheet().testColumnA())
                 .isEqualTo("NestedA");
-        assertThat(actualSheet.getNestedSheet().getTestColumnB())
+        assertThat(actualSheet.nestedSheet().testColumnB())
                 .isEqualTo("NestedB");
     }
 }
