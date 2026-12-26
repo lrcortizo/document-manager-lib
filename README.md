@@ -1,181 +1,120 @@
-**Java document manager library.**
+# document-manager-lib
 
-# Modules
+[![CI](https://github.com/lrcortizo/document-manager-lib/actions/workflows/ci.yml/badge.svg)](https://github.com/lrcortizo/document-manager-lib/actions/workflows/ci.yml)
 
-## document-tookit
+Java library to work with documents. It has two independent modules:
 
-Document toolkit. 
-This module is designed using a strategy pattern to add more features and support more document types.
+| Module | What it does |
+| --- | --- |
+| `document-toolkit` | Reduces the size of PDF documents. Spring Boot auto-configured. |
+| `excel-mapper` | Maps annotated Java classes to Excel sheets and back. |
 
-Current supported document types:
-- PDF
+Requires Java 25 and Spring Boot 4.2. See the [changelog](CHANGELOG.md) to upgrade from a previous version.
 
-Current features:
-- Document size reduction
+## Installation
 
-### How to use
-- import the **DocumentManagerService** bean to access the library features through its methods
-- Use the **DocumentType** enum class to indicate the wanted document type
+The library is not published in Maven Central. Install it in your local repository:
 
-### How to add more document types
-- Add new processor service class implementation of **DocumentProcessorService** interface
-- Create new type in **DocumentType** enum class with its correct processor service class name
-- Update this readme info
+```bash
+git clone https://github.com/lrcortizo/document-manager-lib.git
+cd document-manager-lib
+mvn install
+```
 
-### How to add more features
-- Add new feature to **DocumentProcessorService** interface or create a new interface if it is more appropriate
-- Implement the feature in all implementations of the interface or create the new implementation classes for all types in case of a new interface
-- Adapt **DocumentManagerService** class to support new feature
-- Update this readme info
+And add the module you need:
+
+```xml
+<dependency>
+    <groupId>com.lrcortizo.document.manager</groupId>
+    <artifactId>document-toolkit</artifactId> <!-- or excel-mapper -->
+    <version>3.0.0</version>
+</dependency>
+```
+
+## document-toolkit
+
+Inject `DocumentManagerService`:
+
+```java
+// Documents over 1 MB are reduced, with images of up to 1200 px
+byte[] reduced = documentManagerService.reduceDocumentSize(pdf, DocumentType.PDF);
+
+// Custom limits: 5 MB and 800 px
+byte[] reduced = documentManagerService.reduceDocumentSize(pdf, DocumentType.PDF, 5, 800);
+```
+
+Large images are scaled down and saved as JPEG, and uncompressed content is compressed. The first limit decides whether
+the document is processed; it doesn't guarantee the final size. Form fields are flattened, and encrypted documents are
+rejected with a `DocumentManagerException`.
+
+### Supporting another document type
+
+1. Add the type to `DocumentType`.
+2. Implement `DocumentProcessorService`, returning that type in `getDocumentType()`.
+3. Register it as a bean in `DocumentManagerAutoConfiguration`.
 
 ## excel-mapper
 
-This module provides tools for mapping an Excel file to Java classes and vice versa.
+### Model
 
-### How to use
+Implement `SheetDTO` and annotate the class and its fields:
 
-#### SheetDTO model
+```java
+@CellHeader(labels = {"Name", "Units", "Price"}, filterScroll = true)
+public record ProductSheet(
 
-``` Java
-public interface SheetDTO {}  
-``` 
-The exported model in Excel format must implement the SheetDTO interface, for example:
+        @CellData(name = "name", column = 0, type = CellFormatCatalog.STRING)
+        String name,
 
-``` Java
-@CellHeader(labels = {"Example name", "Example code"}, filterScroll = true)  
-public record ExampleSheetDTO (  
-  
-        @CellData(name = "exammpleName", column = 0, type = CellFormatCatalog.STRING)  
-        String exammpleName,  
-  
-        @CellData(name = "exampleCode", column = 1, type = CellFormatCatalog.STRING)  
-        String exampleCode)  implements SheetDTO { }
-``` 
+        @CellData(name = "units", column = 1, type = CellFormatCatalog.NUMBER)
+        int units,
 
-This model must have the following Java annotations
-@CellHeader - [Excel header]
-@CellData   - [Data column]
-
-#### @CellHeader annotation
-
-``` Java
-@CellHeader(
-  labels = { "Column1", "Column2" ....},
-  filterScroll = true / false,
-  style = CellStyleCatalog.YOUR_STYLE,
-  headerRow = 0
-)
-``` 
-- **labels**: specifies the order of the column names in the header.
-- **filterScroll**: enables the column sorting filter. [DEFAULT: false]
-- **style**: defines the style for the entire header row. [DEFAULT: CellStyleCatalog.HEADER]
-- **headerRow**: indicates the row number where the header should start. [DEFAULT: 0]
-
-
-#### @CellData notation
-
-``` Java
-public record ExampleSheetDTO (  
-  
-        @CellData(name = "name", column = 0, type = CellFormatCatalog.STRING, style = CellStyleCatalog.LOCKED)  
-        String name,  
-  
-        @CellData(name = "code", column = 1, type = CellFormatCatalog.STRING)  
-        String code,
-........
-``` 
-- **name**: is the variable name of the column
-  (the same as the model variable). [REQUIRED]
-- **column**: is the horizontal order of the column. [REQUIRED]
-- **type**: is the Excel variable type needed for conversion - allowed values: STRING, FORMULA, NUMBER, BOOLEAN, DATE, DATE_SHORT, DATE_TIME, H_MM_SS, NUMBER_DP. [DEFAULT: GENERAL]
-- **style**: is the style of the individual cell.
-  [DEFAULT: CellStyleCatalog.STANDARD]
-- **selectable**:  is the enumeration that must be selected.
-  Note: the enumeration requires toString() to retrieve the value from the selection window. [DEFAULT: null]
-
-**_Ejemplos de modelo de columnas._**
-
-- @CellData(name = "isBoolean", column = 0, type = CellFormatCatalog.BOOLEAN, selectable = BooleanSelectable.class)  
-  boolean isBoolean,
-
-- @CellData(name = "myString", column = 1, type = CellFormatCatalog.STRING)  
-  String myString,
-
-- @CellData(name = "myInt", column = 2, type = CellFormatCatalog.NUMBER)  
-  int/long/double myInt,
-
-- @CellData(name = "myExcelFormula", column = 3, type = CellFormatCatalog.FORMULA)  
-  String myExcelFormula,
-
-- @CellData(name = "myLocalDate", column = 4, type = CellFormatCatalog.DATE)  
-  LocalDate myLocalDate,
-
-- @CellData(name = "myTime", column = 5, type = CellFormatCatalog.H_MM_SS)  
-  LocalDateTime myTime,
-
-- @CellData(name = "myCurrency", column = 6, type = CellFormatCatalog.CURRENCY_EUR)  
-  Double myCurrency,
-
-
-#### Excel import
-Example
-``` Java
-public void importExcel(final MultipartFile file) {  
-  
-    final XSSFWorkbook xssfWorkbook = ImportManager.obtainValidWorkbook(file);  
-    
-    final List<SheetDTO> sheets = ImportManager
-                    .obtainSheets(xssfWorkbook, this.objectMapper, SheetDTOImplement.class);
-    ........
-``` 
-
-**MultipartFile file** with the same format as the model, is converted into an XSSFWorkbook.class from the Apache Poi library (spreadsheet model), then it is converted into a list of our models (e.g., SheetDTOImplement.class).
-
-#### Excel export
-Example
-``` Java
-public void exportExcel(final List<SheetDTOImplement> mySheets) {   
-   final String mySheetName = "Exportacion Excel";  
-   final XSSFWorkbook xssfWorkbook = ExportManager
-                  .generateWorkbook(productSheets, this.objectMapper, mySheetName);
-    ........
-``` 
-
-It is converted into an XSSFWorkbook.class from the Apache Poi library (spreadsheet model), then we need to pass everything to an OutputStream.
-
-``` Java
-try (final ByteArrayOutputStream stream = new ByteArrayOutputStream()) {  
-    workbook.write(stream);  
-    workbook.close();
+        @CellData(name = "price", column = 2, type = CellFormatCatalog.CURRENCY_EUR)
+        BigDecimal price
+) implements SheetDTO {
 }
 ```
-Always remember to close the workbook stream.
 
+A field can also be another `SheetDTO`, and its columns are added to the same sheet.
 
-#### Excel cell styles
+`@CellHeader`
 
-**CellStyleCatalog**
+| Attribute | Description | Default |
+| --- | --- | --- |
+| `labels` | Column titles, in order | Required |
+| `filterScroll` | Adds a filter to the header | `false` |
+| `style` | Style of the header | `HEADER` |
+| `headerRow` | Row of the header, starting at 0. The data goes right below | `0` |
 
-Styles example:
-``` Java
-HEADER(CellBackgroundColorCatalog.YELLOW_BG, CellFontStyleCatalog.CALIBRI_WHITE_BOLD, HorizontalAlignment.LEFT, false),  
-STANDARD(CellBackgroundColorCatalog.WHITE_BG, CellFontStyleCatalog.CALIBRI_AUTO, HorizontalAlignment.LEFT, false),
-LOCKED(CellBackgroundColorCatalog.GREY_BG, CellFontStyleCatalog.CALIBRI_AUTO, HorizontalAlignment.LEFT, true)
-``` 
-**CellBackgroundColorCatalog**
+`@CellData`
 
-Color example:
+| Attribute | Description | Default |
+| --- | --- | --- |
+| `name` | Unique name of the column | Required |
+| `column` | Position of the column, starting at 0 | Required |
+| `type` | Format of the cell, from `CellFormatCatalog` | `GENERAL` |
+| `style` | Style of the cell, from `CellStyleCatalog` | `STANDARD` |
+| `selectable` | Enum with the allowed values, shown as a list. Uses `toString()` | None |
 
-``` Java
-WHITE_BG(new XSSFColor(new java.awt.Color(255, 255, 255), null)), ** Blanco **
-YELLOW_BG(new XSSFColor(new java.awt.Color(196, 214, 0), null))  ** Amarillo **
-``` 
+### Export
 
-**CellFontStyleCatalog**
-
-Fonts example:
-
-``` Java
-CALIBRI_WHITE_BOLD("Calibri", (short) 14, true, HSSFColor.HSSFColorPredefined.WHITE.getIndex()),  
-CALIBRI_AUTO("Calibri", (short) 11, false, HSSFColor.HSSFColorPredefined.AUTOMATIC.getIndex());
+```java
+try (XSSFWorkbook workbook = ExcelMapper.generateWorkbook(products, "Products")) {
+    workbook.write(outputStream);
+}
 ```
+
+The list needs at least one row.
+
+### Import
+
+```java
+XSSFWorkbook workbook = ExcelMapper.obtainValidWorkbook(multipartFile);
+List<SheetDTO> products = ExcelMapper.obtainSheets(workbook, objectMapper, ProductSheet.class);
+```
+
+It reads the first sheet and closes the workbook. `objectMapper` is a Jackson 3 `tools.jackson.databind.ObjectMapper`.
+
+## License
+
+[MIT](LICENSE)
